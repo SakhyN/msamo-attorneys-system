@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Prevent caching after logout -->
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Signing Out | Msamo Attorneys</title>
+  <link rel="icon" type="image/png" href="/images/logo_msamo.png" />
+
+  <style>
+    :root {
+      --ink: #142a4f;
+      --bg: #f5f6f8;
+    }
+    body {
+      font-family: system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+      background: var(--bg);
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+    }
+    .card {
+      background: #fff;
+      width: min(420px, 92vw);
+      padding: 26px;
+      border-radius: 18px;
+      box-shadow: 0 10px 32px rgba(0,0,0,.08);
+      text-align: center;
+      border: 1px solid #eef0f2;
+    }
+    .logo {
+      height: 72px;
+      margin-bottom: 10px;
+    }
+    h3 {
+      color: var(--ink);
+      margin: 8px 0 6px;
+    }
+    .error-message {
+      color: #b00020;
+      font-size: 0.9rem;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="card">
+  <img class="logo" src="/images/logo_msamo.png" alt="Msamo Attorneys Logo" />
+  <h3>Signing you out...</h3>
+  <p>Please wait while we securely log you out.</p>
+  <div id="errorMsg" class="error-message"></div>
+</div>
+
+<!-- Firebase – load in correct order -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="firebase-config.js"></script>
+
+<script>
+  (async function() {
+    "use strict";
+
+    const errorEl = document.getElementById('errorMsg');
+
+    // Fallback redirect: if something goes wrong, still go to login after 3 seconds
+    let fallbackTimer = setTimeout(() => {
+      window.location.replace('login.html');
+    }, 3000);
+
+    try {
+      // Clear all client-side storage first (optional, signOut also clears some)
+      localStorage.clear();
+      sessionStorage.clear();
+
+      // Sign out from Firebase
+      await firebase.auth().signOut();
+
+      // Success: cancel fallback and redirect immediately
+      clearTimeout(fallbackTimer);
+      window.location.replace('login.html');
+    } catch (error) {
+      console.error('Logout error:', error);
+      clearTimeout(fallbackTimer); // cancel fallback, we'll show error and then redirect
+
+      if (errorEl) {
+        errorEl.textContent = 'Logout encountered an issue. Redirecting...';
+      }
+
+      // Still redirect after a short delay
+      setTimeout(() => {
+        window.location.replace('login.html');
+      }, 2000);
+    }
+  })();
+</script>
+
+</body>
+</html>

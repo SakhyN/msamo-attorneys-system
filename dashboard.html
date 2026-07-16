@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <title>Msamo Attorneys – Practice Dashboard</title>
+  <link rel="icon" type="image/png" href="images/logo_msamo.png" />
+  <link rel="stylesheet" href="styles.css?v=2026.06.25" />
+  <style>
+    /* Required field stars — always visible */
+    label[for="clientName"]::after,label[for="contact"]::after,
+    label[for="caseType"]::after,label[for="branch"]::after,
+    label[for="refNo"]::after,label[for="rafRefNo"]::after,
+    label[for="assignedTo"]::after,label[for="status"]::after,
+    label[for="fileOpenedDate"]::after
+    { content:" *"; color:#DC2626; font-weight:900; font-size:14px; }
+
+    /* Badge fix — never full width */
+    .badge { width:auto !important; max-width:fit-content !important; flex-grow:0 !important; flex-shrink:0 !important; }
+    .dash-item .top { align-items:center !important; }
+    .dash-item .who { flex:1 1 auto !important; min-width:0 !important; overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; }
+
+    /* Error fields */
+    .fld input.invalid, .fld select.invalid {
+      border-color:#DC2626 !important;
+      background:#FFF5F5 !important;
+      box-shadow:0 0 0 3px rgba(220,38,38,0.12) !important;
+    }
+    .ferr:not(:empty) {
+      display:block;
+      color:#DC2626;
+      font-size:12px;
+      font-weight:700;
+      margin-top:3px;
+      padding:2px 6px;
+      background:#FFF5F5;
+      border-radius:4px;
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ══════════ SIDEBAR ══════════ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-logo">
+        <img src="images/logo_msamo.png" alt="Msamo Attorneys" />
+      </div>
+      <div class="sidebar-brand-text">
+        <span class="sidebar-firm">Msamo Attorneys</span>
+        <span class="sidebar-role-txt">Practice Manager</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-btn active" id="navDashboard"><span class="nav-icon">📊</span><span class="nav-label">Dashboard</span></button>
+      <button class="nav-btn" id="navMatters"><span class="nav-icon">📂</span><span class="nav-label">Matters</span></button>
+      <button class="nav-btn" id="navBranches"><span class="nav-icon">🏢</span><span class="nav-label">Branches</span></button>
+      <button class="nav-btn" id="navSettlements"><span class="nav-icon">💰</span><span class="nav-label">Settlements</span></button>
+      <button class="nav-btn" id="navReports"><span class="nav-icon">📈</span><span class="nav-label">Reports</span></button>
+      <button class="nav-btn" id="navAutomation"><span class="nav-icon">⚡</span><span class="nav-label">Automation</span></button>
+      <button class="nav-btn" id="navAI"><span class="nav-icon">🤖</span><span class="nav-label">AI Assistant</span></button>
+      <div class="nav-divider"></div>
+      <button class="nav-btn nav-btn-search" id="navSearch"><span class="nav-icon">🔎</span><span class="nav-label">Search</span></button>
+      <button class="nav-btn nav-btn-add" id="navAdd"><span class="nav-icon">➕</span><span class="nav-label">New Matter</span></button>
+    </nav>
+
+    <div class="sidebar-user">
+      <div class="user-avatar" id="userAvatar">A</div>
+      <div class="user-info">
+        <span class="user-name" id="sidebarUserName">Attorney</span>
+        <span class="user-role-badge" id="sidebarUserRole">Attorney</span>
+      </div>
+      <button class="signout-btn" id="lockOutBtn" title="Sign out">⏻</button>
+    </div>
+  </aside>
+
+  <button class="mob-toggle" id="mobToggle" aria-label="Toggle menu">☰</button>
+  <div class="sidebar-overlay hidden" id="sidebarOverlay"></div>
+
+  <!-- ══════════ MAIN ══════════ -->
+  <main class="main" id="mainContent">
+    <div class="shortcut-bar" aria-hidden="true">
+      <kbd>Ctrl+N</kbd> new &nbsp;·&nbsp; <kbd>Ctrl+F</kbd> search &nbsp;·&nbsp; <kbd>Esc</kbd> close &nbsp;·&nbsp; <kbd>Ctrl+Z</kbd> undo
+    </div>
+
+    <!-- ══ DASHBOARD VIEW ══ -->
+    <section id="dashboardView">
+      <div class="dash-hero">
+        <div class="dash-hero-text">
+          <h1>Good day, <span id="welcomeName">Attorney</span> 👋</h1>
+          <p id="todayDate" class="dash-date"></p>
+        </div>
+        <div class="dash-hero-actions">
+          <div class="search-wrap">
+            <span class="search-icon">🔎</span>
+            <input type="search" id="clientSearch" class="search-input" placeholder="Search name, ref, branch, RAF ref…" />
+          </div>
+          <button class="btn btn-primary" id="addBtn">➕ New Matter</button>
+        </div>
+      </div>
+
+      <div class="quick-pills">
+        <button class="qpill" id="quickNewMatter">➕ New Matter</button>
+        <button class="qpill" id="quickAddNote">📝 Quick Note</button>
+        <button class="qpill" id="quickAppointment">📅 Schedule</button>
+        <button class="qpill" id="quickWhatsApp">💬 WhatsApp</button>
+        <button class="qpill" id="quickSettlement">💰 New Settlement</button>
+        <button class="qpill" id="quickAI">🤖 Ask AI</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-blue"><div class="kpi-icon">📂</div><div class="kpi-body"><div class="kpi-value" id="kpiActive">0</div><div class="kpi-label">Active Matters</div></div><div class="kpi-foot">Open client matters</div></div>
+        <div class="kpi-card kpi-amber"><div class="kpi-icon">📅</div><div class="kpi-body"><div class="kpi-value" id="kpiUpcoming">0</div><div class="kpi-label">Appointments</div></div><div class="kpi-foot">Upcoming scheduled</div></div>
+        <div class="kpi-card kpi-gold"><div class="kpi-icon">⏳</div><div class="kpi-body"><div class="kpi-value" id="kpiPending">0</div><div class="kpi-label">Pending</div></div><div class="kpi-foot">Awaiting action</div></div>
+        <div class="kpi-card kpi-green"><div class="kpi-icon">💰</div><div class="kpi-body"><div class="kpi-value" id="kpiSettlements">R 0</div><div class="kpi-label">Total Settled</div></div><div class="kpi-foot">All settlements</div></div>
+        <div class="kpi-card kpi-slate"><div class="kpi-icon">✅</div><div class="kpi-body"><div class="kpi-value" id="kpiClosed">0</div><div class="kpi-label">Closed</div></div><div class="kpi-foot">Completed matters</div></div>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="panel-card">
+          <div class="panel-head"><h2>📅 Upcoming Appointments</h2><span class="count-chip" id="dashUpcomingCount">0</span></div>
+          <div class="panel-list" id="dashUpcomingList"></div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-head"><h2>📝 Recent Notes</h2><span class="count-chip" id="dashNotesCount">0</span></div>
+          <div class="panel-list" id="dashNotesList"></div>
+        </div>
+      </div>
+
+      <div class="panel-card mt">
+        <div class="panel-head"><h2>🔄 Recent Activity</h2><span class="count-chip" id="dashActivityCount">0</span></div>
+        <div class="panel-list" id="dashActivityList"></div>
+      </div>
+
+      <div class="two-col-grid mt">
+        <div class="panel-card">
+          <div class="panel-head"><h2>⚠️ Stale Matters</h2><span class="count-chip" id="dashStaleCount">0</span></div>
+          <div class="panel-list" id="dashStaleList"></div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-head"><h2>🚨 Prescription Alerts</h2><span class="count-chip" id="dashPrescriptionCount">0</span></div>
+          <div class="panel-list" id="dashPrescriptionList"></div>
+        </div>
+      </div>
+
+      <div class="panel-card mt">
+        <div class="filter-tabs" id="filterTabs" role="tablist">
+          <button class="ftab active" data-status="All">All</button>
+          <button class="ftab" data-status="Open">Open</button>
+          <button class="ftab" data-status="Pending">Pending</button>
+          <button class="ftab" data-status="Closed">Closed</button>
+        </div>
+        <div class="matter-grid" id="clientCards"></div>
+      </div>
+
+      <div class="panel-card mt">
+        <div class="panel-head"><h2>🏢 Branch Overview</h2></div>
+        <div class="branch-strip" id="branchGrid"></div>
+      </div>
+    </section>
+
+    <!-- ══ MATTERS VIEW ══ -->
+    <section id="mattersView" class="hidden">
+      <div class="page-header">
+        <div><h1>All Matters</h1><p class="page-sub">Full client matter registry</p></div>
+        <button class="btn btn-primary" id="mattersAddBtn">➕ New Matter</button>
+      </div>
+      <div class="panel-card mt">
+        <div class="filter-tabs" id="mattersFilterTabs">
+          <button class="ftab active" data-status="All">All</button>
+          <button class="ftab" data-status="Open">Open</button>
+          <button class="ftab" data-status="Pending">Pending</button>
+          <button class="ftab" data-status="Closed">Closed</button>
+        </div>
+        <div class="matter-grid" id="mattersClientCards"></div>
+      </div>
+    </section>
+
+    <!-- ══ BRANCHES VIEW ══ -->
+    <section id="branchesView" class="hidden">
+      <div class="page-header"><div><h1>Branch Analytics</h1><p class="page-sub">Performance across all branches</p></div></div>
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-blue"><div class="kpi-icon">🏢</div><div class="kpi-body"><div class="kpi-value" id="kpiBranches">0</div><div class="kpi-label">Total Branches</div></div></div>
+        <div class="kpi-card kpi-amber"><div class="kpi-icon">👤</div><div class="kpi-body"><div class="kpi-value" id="kpiBranchClients">0</div><div class="kpi-label">Total Clients</div></div></div>
+        <div class="kpi-card kpi-gold"><div class="kpi-icon">⏳</div><div class="kpi-body"><div class="kpi-value" id="kpiBranchPending">0</div><div class="kpi-label">Pending</div></div></div>
+        <div class="kpi-card kpi-slate"><div class="kpi-icon">📅</div><div class="kpi-body"><div class="kpi-value" id="kpiBranchAppts">0</div><div class="kpi-label">Appointments</div></div></div>
+      </div>
+      <div class="panel-card mt"><div class="panel-head"><h2>📊 Branch Performance</h2></div><div class="branches-chart-grid" id="branchesGrid"></div></div>
+    </section>
+
+    <!-- ══ SETTLEMENTS VIEW ══ -->
+    <section id="settlementsView" class="hidden">
+      <div class="page-header">
+        <div><h1>Settlements</h1><p class="page-sub">RAF and civil settlement tracking</p></div>
+        <button class="btn btn-primary" id="addSettlementBtn">➕ Record Settlement</button>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-green"><div class="kpi-icon">💰</div><div class="kpi-body"><div class="kpi-value" id="stlTotal">R 0</div><div class="kpi-label">Total Settled</div></div><div class="kpi-foot">All time</div></div>
+        <div class="kpi-card kpi-blue"><div class="kpi-icon">📋</div><div class="kpi-body"><div class="kpi-value" id="stlCount">0</div><div class="kpi-label">Settlements</div></div><div class="kpi-foot">Recorded</div></div>
+        <div class="kpi-card kpi-amber"><div class="kpi-icon">⏳</div><div class="kpi-body"><div class="kpi-value" id="stlPending">0</div><div class="kpi-label">Pending Payout</div></div><div class="kpi-foot">Awaiting payment</div></div>
+        <div class="kpi-card kpi-gold"><div class="kpi-icon">✅</div><div class="kpi-body"><div class="kpi-value" id="stlPaid">0</div><div class="kpi-label">Paid Out</div></div><div class="kpi-foot">Completed</div></div>
+      </div>
+      <div class="panel-card mt">
+        <div class="panel-head"><h2>💰 Settlement Register</h2><span class="count-chip" id="stlListCount">0</span></div>
+        <div class="settlements-table-wrap">
+          <table class="data-table" id="settlementsTable">
+            <thead><tr><th>Client</th><th>Ref No</th><th>Case Type</th><th>Amount (R)</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="settlementsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ REPORTS VIEW ══ -->
+    <section id="reportsView" class="hidden">
+      <div class="page-header"><div><h1>Reports</h1><p class="page-sub">Practice analytics and performance insights</p></div>
+        <button class="btn btn-soft" id="exportReportBtn">⬇️ Export CSV</button>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-blue"><div class="kpi-icon">📂</div><div class="kpi-body"><div class="kpi-value" id="rptTotal">0</div><div class="kpi-label">Total Matters</div></div></div>
+        <div class="kpi-card kpi-green"><div class="kpi-icon">💰</div><div class="kpi-body"><div class="kpi-value" id="rptSettled">R 0</div><div class="kpi-label">Total Settled</div></div></div>
+        <div class="kpi-card kpi-amber"><div class="kpi-icon">🚨</div><div class="kpi-body"><div class="kpi-value" id="rptRx">0</div><div class="kpi-label">RAF Prescriptions</div></div><div class="kpi-foot">Expiring soon</div></div>
+        <div class="kpi-card kpi-slate"><div class="kpi-icon">📅</div><div class="kpi-body"><div class="kpi-value" id="rptStale">0</div><div class="kpi-label">Stale Matters</div></div><div class="kpi-foot">No activity 7+ days</div></div>
+      </div>
+      <div class="two-col-grid mt">
+        <div class="panel-card">
+          <div class="panel-head"><h2>📊 Status Breakdown</h2></div>
+          <div id="rptStatusChart" class="report-chart-area"></div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-head"><h2>🏢 Matters by Branch</h2></div>
+          <div id="rptBranchChart" class="report-chart-area"></div>
+        </div>
+      </div>
+      <div class="two-col-grid mt">
+        <div class="panel-card">
+          <div class="panel-head"><h2>⚖️ Case Type Distribution</h2></div>
+          <div id="rptCaseTypeChart" class="report-chart-area"></div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-head"><h2>👤 Matters by Attorney</h2></div>
+          <div id="rptAttorneyChart" class="report-chart-area"></div>
+        </div>
+      </div>
+      <div class="panel-card mt">
+        <div class="panel-head"><h2>🚨 Prescription Risk Register</h2></div>
+        <div class="settlements-table-wrap">
+          <table class="data-table" id="rxTable">
+            <thead><tr><th>Client</th><th>Ref No</th><th>Accident Date</th><th>Expiry Date</th><th>Days Left</th><th>Risk Level</th></tr></thead>
+            <tbody id="rxTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ AUTOMATION VIEW ══ -->
+    <section id="automationView" class="hidden">
+      <div class="page-header"><div><h1>Automation</h1><p class="page-sub">Smart workflows that run your practice while you focus on clients</p></div></div>
+      <div class="automation-grid" id="automationGrid">
+        <!-- Rendered by JS -->
+      </div>
+      <div class="panel-card mt">
+        <div class="panel-head"><h2>📋 Automation Log</h2><span class="count-chip" id="autoLogCount">0</span></div>
+        <div class="panel-list" id="autoLogList"></div>
+      </div>
+    </section>
+
+    <!-- ══ AI ASSISTANT VIEW ══ -->
+    <section id="aiView" class="hidden">
+      <div class="page-header"><div><h1>AI Case Assistant</h1><p class="page-sub">Intelligent insights powered by your practice data</p></div></div>
+      <div class="ai-layout">
+        <div class="ai-sidebar-panel">
+          <div class="ai-quick-label">Quick prompts</div>
+          <div class="ai-quick-btns" id="aiQuickBtns">
+            <button class="ai-qbtn" data-prompt="Summarise all stale RAF matters older than 30 days">⚠️ Stale RAF matters</button>
+            <button class="ai-qbtn" data-prompt="List all prescription dates expiring within 90 days">🚨 Prescription alerts</button>
+            <button class="ai-qbtn" data-prompt="Which branch has the most pending matters?">🏢 Branch performance</button>
+            <button class="ai-qbtn" data-prompt="List all matters with upcoming appointments this week">📅 This week's appointments</button>
+            <button class="ai-qbtn" data-prompt="Give a settlement summary — total amount and pending payouts">💰 Settlement summary</button>
+            <button class="ai-qbtn" data-prompt="Which attorneys have the most active open matters?">👤 Attorney workload</button>
+            <button class="ai-qbtn" data-prompt="List all closed RAF matters with no settlement recorded">📋 Closed without settlement</button>
+            <button class="ai-qbtn" data-prompt="Give me a full practice health report">🏥 Practice health report</button>
+          </div>
+        </div>
+        <div class="ai-chat-panel">
+          <div class="ai-messages" id="aiMessages">
+            <div class="ai-msg ai-msg-bot">
+              <div class="ai-msg-avatar">🤖</div>
+              <div class="ai-msg-bubble">
+                <strong>Msamo AI Assistant</strong><br/>
+                Hello! I have full access to your practice data — all matters, branches, appointments, and settlements. Ask me anything about your cases, or use a quick prompt on the left to get started.
+              </div>
+            </div>
+          </div>
+          <div class="ai-input-bar">
+            <textarea id="aiInput" class="ai-textarea" placeholder="Ask about your cases, clients, prescriptions, settlements…" rows="2"></textarea>
+            <button class="btn btn-primary ai-send" id="aiSendBtn">Send ↑</button>
+          </div>
+          <div class="ai-status" id="aiStatus"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ CASE DETAILS VIEW ══ -->
+    <section id="caseDetailsView" class="hidden">
+      <div class="panel-card">
+        <div class="case-header">
+          <div><h2 id="caseHeading">Case Details</h2><p class="page-sub" id="cdSub">Full client and case report</p></div>
+          <div class="case-header-actions">
+            <button id="cdBackBtn" class="btn btn-ghost">← Back</button>
+            <button onclick="window.print()" class="btn btn-soft">🖨 Print</button>
+            <button id="cdAddTimelineBtn" class="btn btn-primary">+ Timeline Entry</button>
+          </div>
+        </div>
+        <div class="kpi-grid case-kpis">
+          <div class="kpi-card kpi-blue"><div class="kpi-icon">👤</div><div class="kpi-body"><div class="kpi-value sm" id="cdAssigned">-</div><div class="kpi-label">Assigned To</div></div><div class="kpi-foot" id="cdStatus">Status: -</div></div>
+          <div class="kpi-card kpi-amber"><div class="kpi-icon">📄</div><div class="kpi-body"><div class="kpi-value sm" id="cdSummons">-</div><div class="kpi-label">Summons Date</div></div></div>
+          <div class="kpi-card kpi-gold"><div class="kpi-icon">🩺</div><div class="kpi-body"><div class="kpi-value sm" id="cdDoctor">-</div><div class="kpi-label">Doctor Visit</div></div></div>
+          <div class="kpi-card kpi-slate"><div class="kpi-icon">📅</div><div class="kpi-body"><div class="kpi-value sm" id="cdAppt">-</div><div class="kpi-label">Next Appointment</div></div></div>
+        </div>
+        <div class="report-section"><h3 class="report-title">Client Information</h3>
+          <div class="report-grid">
+            <div class="report-item"><span class="rl">Full Name</span><span class="rv" id="rClientName">-</span></div>
+            <div class="report-item"><span class="rl">Contact</span><span class="rv" id="rContact">-</span></div>
+            <div class="report-item"><span class="rl">ID Number</span><span class="rv" id="rIdNumber">-</span></div>
+            <div class="report-item"><span class="rl">Passport</span><span class="rv" id="rPassport">-</span></div>
+            <div class="report-item"><span class="rl">Gender</span><span class="rv" id="rGender">-</span></div>
+            <div class="report-item"><span class="rl">Age</span><span class="rv" id="rAge">-</span></div>
+            <div class="report-item"><span class="rl">Marital Status</span><span class="rv" id="rMarital">-</span></div>
+            <div class="report-item"><span class="rl">Spouse</span><span class="rv" id="rSpouse">-</span></div>
+            <div class="report-item"><span class="rl">Relationship</span><span class="rv" id="rRelationship">-</span></div>
+            <div class="report-item"><span class="rl">Address</span><span class="rv" id="rAddress">-</span></div>
+            <div class="report-item"><span class="rl">Branch</span><span class="rv" id="rBranch">-</span></div>
+          </div>
+        </div>
+        <div class="report-section"><h3 class="report-title">Case Information</h3>
+          <div class="report-grid">
+            <div class="report-item"><span class="rl">Case Type</span><span class="rv" id="rCaseType">-</span></div>
+            <div class="report-item"><span class="rl">Ref No</span><span class="rv" id="rRefNo">-</span></div>
+            <div class="report-item"><span class="rl">RAF Ref No</span><span class="rv" id="rRafRefNo">-</span></div>
+            <div class="report-item"><span class="rl">Link No</span><span class="rv" id="rLinkNo">-</span></div>
+            <div class="report-item"><span class="rl">Nature of Claimant</span><span class="rv" id="rNature">-</span></div>
+            <div class="report-item"><span class="rl">Vehicle Reg</span><span class="rv" id="rVehicleReg">-</span></div>
+            <div class="report-item"><span class="rl">File Opened</span><span class="rv" id="rFileOpened">-</span></div>
+            <div class="report-item"><span class="rl">Date of Accident</span><span class="rv" id="rAccidentDate">-</span></div>
+            <div class="report-item"><span class="rl">Status</span><span class="rv" id="rCaseStatus">-</span></div>
+            <div class="report-item"><span class="rl">Assigned To</span><span class="rv" id="rAssignedTo">-</span></div>
+          </div>
+        </div>
+        <div class="report-section"><h3 class="report-title">Notes / Progress</h3><div id="rNotes" class="report-notes">No notes available.</div></div>
+        <div class="report-section"><h3 class="report-title">Case Timeline</h3><div id="cdTimeline" class="timeline-wrap"></div></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ══ TIMELINE MODAL ══ -->
+<div id="cdTimelineModal" class="modal" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" id="tlModalBackdrop"></div>
+  <div class="modal-box">
+    <div class="modal-head"><h2>Add Timeline Entry</h2><button class="modal-close" id="cdTimelineClose">✕</button></div>
+    <form id="cdTimelineForm" class="modal-body">
+      <div class="form-row-2">
+        <div class="fld"><label for="cdType">Type *</label><select id="cdType" required><option value="">Select…</option><option>Milestone</option><option>Summons</option><option>Doctor Visit</option><option>Appointment</option><option>Note</option><option>Settlement Offer</option><option>Court Date</option><option>Expert Witness</option></select></div>
+        <div class="fld"><label for="cdDate">Date *</label><input id="cdDate" type="date" required /></div>
+        <div class="fld full"><label for="cdDesc">Description *</label><textarea id="cdDesc" required placeholder="What happened?"></textarea></div>
+        <div class="fld"><label for="cdPerson">Person</label><input id="cdPerson" type="text" /></div>
+        <div class="fld"><label for="cdUrgent">Urgent?</label><select id="cdUrgent"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+      </div>
+      <div class="modal-actions"><button type="button" id="cdCancel" class="btn btn-ghost">Cancel</button><button type="submit" class="btn btn-primary">Save Entry</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ══ SETTLEMENT MODAL ══ -->
+<div id="settlementModal" class="modal" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" id="stlModalBackdrop"></div>
+  <div class="modal-box">
+    <div class="modal-head"><h2 id="stlModalTitle">Record Settlement</h2><button class="modal-close" id="stlClose">✕</button></div>
+    <form id="settlementForm" class="modal-body">
+      <div class="form-row-2">
+        <div class="fld"><label for="stlClient">Client (Ref No) *</label><select id="stlClient" required><option value="">Select matter…</option></select></div>
+        <div class="fld"><label for="stlAmount">Settlement Amount (R) *</label><input id="stlAmount" type="number" min="0" step="0.01" required placeholder="0.00" /></div>
+        <div class="fld"><label for="stlDate">Settlement Date *</label><input id="stlDate" type="date" required /></div>
+        <div class="fld"><label for="stlStatus">Status *</label>
+          <select id="stlStatus" required><option value="">Select…</option><option value="Pending Payout">Pending Payout</option><option value="Paid">Paid</option><option value="Partially Paid">Partially Paid</option><option value="Disputed">Disputed</option></select>
+        </div>
+        <div class="fld"><label for="stlType">Settlement Type</label>
+          <select id="stlType"><option value="RAF">RAF</option><option value="Civil">Civil</option><option value="Criminal">Criminal</option><option value="Other">Other</option></select>
+        </div>
+        <div class="fld"><label for="stlAttorney">Attorney Fees (R)</label><input id="stlAttorney" type="number" min="0" step="0.01" placeholder="0.00" /></div>
+        <div class="fld full"><label for="stlNotes">Notes</label><textarea id="stlNotes" placeholder="Settlement details, conditions…" rows="3"></textarea></div>
+      </div>
+      <div class="modal-actions"><button type="button" id="stlCancel" class="btn btn-ghost">Cancel</button><button type="submit" class="btn btn-primary">Save Settlement</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ══ ADD/EDIT MATTER MODAL ══ -->
+<div id="addModal" class="modal" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" id="addModalBackdrop"></div>
+  <div class="modal-box modal-wide">
+    <div class="modal-head"><h2 id="addModalTitle">New Matter</h2><button class="modal-close" id="closeBtn">✕</button></div>
+    <form id="addForm" class="modal-body">
+      <div class="form-section">
+        <div class="form-section-label"><span class="fs-num">01</span> Client Information</div>
+        <div class="form-grid">
+          <div class="fld"><label>Full Name *</label><input id="clientName" name="clientName" placeholder="e.g. Aviwe Phambukile (as per ID)" required /><span class="ferr" data-err="clientName"></span></div>
+          <div class="fld"><label>Contact Number *</label><input id="contact" name="contact" placeholder="e.g. 082 123 4567 or +27821234567" required /><small style="color:#64748B;font-size:11px;margin-top:3px;display:block">Client's cellphone or home number</small><span class="ferr" data-err="contact"></span></div>
+          <div class="fld"><label>ID Number</label><input id="idNumber" name="idNumber" maxlength="13" placeholder="13-digit SA ID number" /><small style="color:#64748B;font-size:11px;margin-top:3px;display:block">Numbers only, no spaces</small><span class="ferr" data-err="idNumber"></span></div>
+          <div class="fld"><label>Passport No</label><input id="passportNo" name="passportNo" /></div>
+          <div class="fld"><label>Gender</label><select id="gender" name="gender"><option value="">Select…</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+          <div class="fld"><label>Age</label><input id="age" name="age" type="number" min="0" /></div>
+          <div class="fld"><label>Marital Status</label><select id="maritalStatus" name="maritalStatus"><option value="">Select…</option><option>Single</option><option>Married</option><option>Divorced</option><option>Widowed</option></select></div>
+          <div class="fld"><label>Spouse Name</label><input id="spouse" name="spouse" /></div>
+          <div class="fld"><label>Relationship to Client</label><input id="relationship" name="relationship" /></div>
+          <div class="fld full"><label>Client Address</label><input id="address" name="address" /></div>
+        </div>
+      </div>
+      <div class="form-section">
+        <div class="form-section-label"><span class="fs-num">02</span> Case Details</div>
+        <div class="form-grid">
+          <div class="fld"><label>Case Type *</label><select id="caseType" name="caseType" required><option value="">Select…</option><option value="Criminal">Criminal</option><option value="Civil">Civil</option><option value="Family">Family</option><option value="RAF">RAF (Road Accident Fund)</option></select><span class="ferr" data-err="caseType"></span></div>
+          <div class="fld"><label>Branch *</label><select id="branch" name="branch" required><option value="">Select…</option><option>East London</option><option>Gcuwa</option><option>Komani</option><option>Cape Town</option><option>Qonce</option><option>Stekspruit</option><option>Gqeberha</option></select><span class="ferr" data-err="branch"></span></div>
+          <div class="fld"><label>Ref No *</label><input id="refNo" name="refNo" style="text-transform:uppercase" autocomplete="off" placeholder="e.g. MSAMO/EL001/2025" required /><small style="color:#64748B;font-size:11px;margin-top:3px;display:block">The firm's internal file reference number</small><span class="ferr" data-err="refNo"></span></div>
+          <div class="fld"><label>RAF Ref No *</label><input id="rafRefNo" name="rafRefNo" placeholder="e.g. RAF/2025/00001" required /><small style="color:#64748B;font-size:11px;margin-top:3px;display:block">Road Accident Fund reference number</small><span class="ferr" data-err="rafRefNo"></span></div>
+          <div class="fld"><label>Link No</label><input id="linkNo" name="linkNo" placeholder="e.g. LINK/001" /><small style="color:#64748B;font-size:11px;margin-top:3px;display:block">Leave blank if not applicable</small></div>
+          <div class="fld"><label>Nature of Claimant</label><select id="natureOfClaimant" name="natureOfClaimant"><option value="">Select…</option><option>Driver</option><option>Pedestrian</option><option>Passenger</option></select></div>
+          <div class="fld"><label>Vehicle Reg</label><input id="vehicleReg" name="vehicleReg" placeholder="e.g. ND 123 456" /><small style="color:#64748B;font-size:11px;margin-top:3px;display:block">Registration of vehicle involved in accident</small></div>
+          <div class="fld"><label>Assigned To *</label><select id="assignedTo" name="assignedTo" required><option value="">-- Select Employee --</option></select><small id="assignedtoEmail" class="fhelp"></small><small style="color:#64748B;font-size:11px;margin-top:2px;display:block">The attorney or paralegal handling this file</small><input type="hidden" id="assignedtoRole" /><span class="ferr" data-err="assignedTo"></span></div>
+          <div class="fld"><label>Case Status *</label><select id="status" name="status" required><option value="">Select…</option><option value="Open">Open</option><option value="Pending">Pending</option><option value="Closed">Closed</option></select><span class="ferr" data-err="status"></span></div>
+          <div class="fld"><label>Date File Opened *</label><input type="date" id="fileOpenedDate" name="fileOpenedDate" required /><small style="color:#64748B;font-size:11px;margin-top:3px;display:block">The date this physical file was created</small></div>
+          <div class="fld"><label>Date of Accident</label><input type="date" id="accidentDate" name="accidentDate" /><small style="color:#64748B;font-size:11px;margin-top:3px;display:block">⚠️ Required for RAF prescription tracking</small></div>
+        </div>
+      </div>
+      <div class="form-section">
+        <div class="form-section-label"><span class="fs-num">03</span> Appointments & Notes</div>
+        <div class="form-grid">
+          <div class="fld"><label>Doctor Visit Date</label><input id="docVisit" name="docVisit" type="date" /><small style="color:#64748B;font-size:11px;margin-top:3px;display:block">Date of last or upcoming doctor visit</small></div>
+          <div class="fld"><label>Next Appointment</label><input id="nextDate" name="nextDate" type="datetime-local" /><small style="color:#64748B;font-size:11px;margin-top:3px;display:block">Next scheduled meeting or court date</small></div>
+          <div class="fld full"><label>Notes</label><textarea id="notes" name="notes" rows="4" placeholder="e.g. Client contacted office regarding accident. Claim registered with RAF. Awaiting merits assessment. Next step: arrange expert medical examination."></textarea><small style="color:#64748B;font-size:11px;margin-top:3px;display:block">Record all important case updates, instructions and communications here</small></div>
+          <div class="fld full"><label>Attach Document</label><input id="docFile" name="docFile" type="file" /><input id="docName" name="docName" type="text" placeholder="Document name (optional)" style="margin-top:8px" /></div>
+        </div>
+      </div>
+      <div class="autosave-badge" id="autoSaveIndicator">💾 Draft saved</div>
+      <div class="modal-actions">
+        <button type="button" id="saveShare" class="btn btn-soft" disabled>Save + WhatsApp</button>
+        <button type="button" id="saveOnly" class="btn btn-primary" disabled>Save Matter</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══ DETAIL SLIDE PANEL ══ -->
+<aside id="detailPanel" class="detail-panel">
+  <div class="dp-head">
+    <div class="dp-title" id="detailTitle">Client Matter</div>
+    <button class="modal-close" id="closeDetailBtn">✕</button>
+  </div>
+  <div class="dp-body">
+    <div class="dp-row"><span class="dp-k">Name</span><span class="dp-v" id="cName">-</span></div>
+    <div class="dp-row"><span class="dp-k">Contact</span><span class="dp-v" id="cContact">-</span></div>
+    <div class="dp-row"><span class="dp-k">Passport</span><span class="dp-v" id="cPassportNo">-</span></div>
+    <div class="dp-row"><span class="dp-k">Case Type</span><span class="dp-v" id="caseName">-</span></div>
+    <div class="dp-row"><span class="dp-k">Status</span><span id="caseStatus" class="dp-v status-badge">-</span></div>
+  </div>
+  <div class="dp-actions">
+    <button id="viewBtn" class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:6px">📋 Open Case Docket</button>
+    <button id="editBtn" class="btn btn-soft">✏️ Edit</button>
+    <button id="waBtn" class="btn btn-wa">💬 WhatsApp</button>
+  </div>
+</aside>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="undoStatus" class="sr-only" aria-live="polite"></div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script src="firebase-config.js?v=2026.06.25"></script>
+<script src="authGuard.js?v=2026.06.25"></script>
+<script src="app.js?v=2026.06.25"></script>
+</body>
+</html>

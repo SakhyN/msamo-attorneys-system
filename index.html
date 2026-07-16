@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login | Msamo Attorneys</title>
+  <link rel="icon" type="image/png" href="images/logo_msamo.png" />
+
+  <!-- Minimal, maintainable styles -->
+  <style>
+    :root {
+      --brand: #c87f1e;
+      --brand-dk: #a96816;
+      --ink: #142a4f;
+      --bg: #f5f6f8;
+      --gray: #6b7280;
+      --border: #d7dce3;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+    body {
+      background: var(--bg);
+      display: grid;
+      place-items: center;
+      font-family: system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+    .card {
+      background: #fff;
+      width: min(440px, 92vw);
+      border-radius: 18px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.10);
+      overflow: hidden;
+      border: 1px solid #eef0f2;
+    }
+    .card-header {
+      background: linear-gradient(90deg, var(--ink), var(--brand));
+      padding: 16px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .card-header img {
+      height: 48px;
+    }
+    .card-header h1 {
+      margin: 0;
+      color: #fff;
+      font-size: 1.1rem;
+      line-height: 1.3;
+    }
+    .content {
+      padding: 28px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin: 12px 0 6px;
+      color: #2b2f36;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fafbfc;
+      font-size: 1rem;
+    }
+    .pw-wrap {
+      position: relative;
+    }
+    .eye {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer;
+      font-size: 0.9rem;
+      color: var(--gray);
+      user-select: none;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .row label {
+      margin: 0;
+      font-weight: 400;
+      font-size: 14px;
+    }
+    .actions {
+      margin-top: 18px;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--brand);
+      color: #fff;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button:hover:not(:disabled) {
+      background: var(--brand-dk);
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .err {
+      color: #b00020;
+      min-height: 20px;
+      margin-top: 8px;
+      font-size: 0.9rem;
+    }
+    .muted {
+      margin-top: 16px;
+      color: var(--gray);
+      font-size: 12px;
+      text-align: center;
+    }
+    /* hidden decoy inputs (accessible, no inline style) */
+    .hidden-input {
+      position: absolute;
+      left: -9999px;
+      top: -9999px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="card-header">
+    <img src="images/logo_msamo.png" alt="Msamo Attorneys Logo" />
+    <h1>MSAMO ATTORNEYS<br/>FILING SYSTEM</h1>
+  </div>
+
+  <div class="content">
+    <!-- Hidden decoys help suppress aggressive autofill on mobile -->
+    <input type="text" class="hidden-input" autocomplete="username">
+    <input type="password" class="hidden-input" autocomplete="current-password">
+
+    <label for="email">Email</label>
+    <input type="email" id="email" placeholder="you@company.co.za"
+           autocomplete="username" autocapitalize="none" autocorrect="off" />
+
+    <label for="password">Password</label>
+    <div class="pw-wrap">
+      <input type="password" id="password" placeholder="••••••••"
+             autocomplete="current-password" />
+      <span id="togglePw" class="eye" role="button" tabindex="0">show</span>
+    </div>
+
+    <div class="row">
+      <input type="checkbox" id="remember" checked />
+      <label for="remember">Keep me signed in</label>
+    </div>
+
+    <div class="actions">
+      <button id="loginBtn" disabled>Login</button>
+    </div>
+
+    <div id="err" class="err"></div>
+    <div class="muted">© Msamo Attorneys</div>
+  </div>
+</div>
+
+<!-- Firebase v8 – load in correct order -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<!-- Your Firebase configuration (ensure it initializes firebase) -->
+<script src="firebase-config.js?v=4"></script>
+
+<script>
+  (function() {
+    "use strict";
+
+    // ----- DOM elements -----
+    const emailEl = document.getElementById('email');
+    const passEl = document.getElementById('password');
+    const rememberCheck = document.getElementById('remember');
+    const loginBtn = document.getElementById('loginBtn');
+    const errEl = document.getElementById('err');
+    const togglePw = document.getElementById('togglePw');
+
+    // ----- Guard against missing elements -----
+    if (!emailEl || !passEl || !loginBtn || !errEl || !togglePw) {
+      console.error('Critical elements missing');
+      return;
+    }
+
+    // ----- Redirect if already authenticated -----
+    let redirected = false;
+    firebase.auth().onAuthStateChanged(user => {
+      if (user && !redirected) {
+        redirected = true;
+        window.location.replace('dashboard.html');
+      }
+    });
+
+    // ----- Enable/disable login button based on input -----
+    const updateButtonState = () => {
+      loginBtn.disabled = !(emailEl.value.trim() && passEl.value.trim());
+    };
+
+    emailEl.addEventListener('input', updateButtonState);
+    passEl.addEventListener('input', updateButtonState);
+    updateButtonState(); // initial check
+
+    // ----- Password visibility toggle -----
+    togglePw.addEventListener('click', () => {
+      const isPassword = passEl.type === 'password';
+      passEl.type = isPassword ? 'text' : 'password';
+      togglePw.textContent = isPassword ? 'hide' : 'show';
+      passEl.focus();
+    });
+
+    // Allow toggle via keyboard (Enter or Space)
+    togglePw.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        togglePw.click();
+      }
+    });
+
+    // ----- Enter key submits form -----
+    const handleEnter = (e) => {
+      if (e.key === 'Enter' && !loginBtn.disabled) {
+        doLogin();
+      }
+    };
+    emailEl.addEventListener('keydown', handleEnter);
+    passEl.addEventListener('keydown', handleEnter);
+
+    // ----- Login button click -----
+    loginBtn.addEventListener('click', doLogin);
+
+    // ----- Main login function -----
+    async function doLogin() {
+      // Clear previous error
+      errEl.textContent = '';
+
+      const email = emailEl.value.trim();
+      const password = passEl.value;
+
+      // Basic validation (already ensured by button state)
+      if (!email || !password) {
+        errEl.textContent = 'Please enter email and password.';
+        loginBtn.disabled = false;
+        return;
+      }
+
+      loginBtn.disabled = true;
+
+      // Map Firebase error codes to user-friendly messages
+      const errorMap = {
+        'auth/invalid-email': 'Invalid email address.',
+        'auth/user-disabled': 'This account has been disabled.',
+        'auth/user-not-found': 'No account found with this email.',
+        'auth/wrong-password': 'Incorrect password.',
+        'auth/too-many-requests': 'Too many failed attempts. Try again later.',
+        'auth/network-request-failed': 'Network error. Check your connection.'
+      };
+
+      try {
+        // Set persistence based on "Remember me"
+        const persistence = rememberCheck.checked
+          ? firebase.auth.Auth.Persistence.LOCAL
+          : firebase.auth.Auth.Persistence.SESSION;
+        await firebase.auth().setPersistence(persistence);
+
+        // Sign in
+        const userCred = await firebase.auth().signInWithEmailAndPassword(email, password);
+        const user = userCred.user;
+
+        // Fetch additional user profile from Firestore
+        const userDoc = await firebase.firestore().collection('users').doc(user.uid).get();
+
+        if (!userDoc.exists) {
+          errEl.textContent = 'User profile missing. Contact administrator.';
+          loginBtn.disabled = false;
+          return;
+        }
+
+        const userData = userDoc.data() || {};
+
+        // Store session data (firmId, role, name) in localStorage
+        localStorage.setItem('firmId', userData.firmId || '');
+        localStorage.setItem('userRole', userData.role || '');
+        localStorage.setItem('userName', userData.name || 'User');
+
+        // Redirect to dashboard
+        window.location.replace('dashboard.html');
+      } catch (error) {
+        console.error('Login error:', error);
+        errEl.textContent = errorMap[error.code] || error.message || 'Login failed.';
+        loginBtn.disabled = false;
+      }
+    }
+  })();
+</script>
+</body>
+</html>

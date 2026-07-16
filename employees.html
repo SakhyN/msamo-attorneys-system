@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Employees Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>.pill{border-radius:9999px;padding:.125rem .5rem;font-size:.75rem}
+         .pill.on{background:#DCFCE7;color:#166534}
+         .pill.off{background:#FEE2E2;color:#991B1B}</style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <div class="max-w-5xl mx-auto p-4 sm:p-6">
+    <header class="mb-6 flex items-center justify-between">
+      <h1 class="text-2xl font-semibold">Employees Admin</h1>
+      <a href="dashboard.html" class="text-sm text-blue-600 hover:underline">← Back</a>
+    </header>
+
+    <!-- Add / Edit Form -->
+    <section class="bg-white shadow rounded-2xl p-4 sm:p-6 mb-8">
+      <h2 class="text-lg font-medium mb-4">Add Employee</h2>
+
+      <form id="empForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm font-medium mb-1" for="empName">Name</label>
+          <input id="empName" class="w-full rounded-xl border border-gray-300 p-2" placeholder="Name Surname" required />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1" for="empEmail">Email</label>
+          <input id="empEmail" type="email" class="w-full rounded-xl border border-gray-300 p-2" placeholder="name@company.co.za" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1" for="empRole">Role / Designation</label>
+          <input id="empRole" class="w-full rounded-xl border border-gray-300 p-2" placeholder="Attorney, Legal Secretary..." />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1" for="empBranch">Branch (optional)</label>
+          <input id="empBranch" class="w-full rounded-xl border border-gray-300 p-2" placeholder="East London" />
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="empActive" type="checkbox" class="h-4 w-4" checked />
+          <label class="text-sm" for="empActive">Active (show in dropdowns)</label>
+        </div>
+
+        <div class="sm:col-span-2 lg:col-span-3">
+          <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700">Save Employee</button>
+          <button id="clearBtn" type="button" class="ml-2 px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200">Clear</button>
+        </div>
+
+        <input type="hidden" id="docId" />
+      </form>
+      <p id="formMsg" class="text-sm mt-2"></p>
+    </section>
+
+    <!-- List -->
+    <section class="bg-white shadow rounded-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-gray-100 flex items-center gap-3">
+        <h2 class="font-medium">Employees</h2>
+        <input id="empSearch" placeholder="Search name/role/email" class="ml-auto rounded-xl border border-gray-300 p-2 w-64" />
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-50">
+          <tr>
+            <th class="text-left px-4 py-2">Name</th>
+            <th class="text-left px-4 py-2">Email</th>
+            <th class="text-left px-4 py-2">Role</th>
+            <th class="text-left px-4 py-2">Branch</th>
+            <th class="text-left px-4 py-2">Status</th>
+            <th class="text-left px-4 py-2">Actions</th>
+          </tr>
+          </thead>
+          <tbody id="empBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Firebase v8 (order matters) -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+  <!-- Your config; make sure it sets window.db = firebase.firestore() -->
+  <script src="firebase-config.js?v=5"></script>
+
+  <script>
+    // ---------- Auth guard (one-way) ----------
+    firebase.auth().onAuthStateChanged(function(user){
+      if (!user) window.location.replace('login.html');
+    });
+
+    // ---------- Elements ----------
+    const $ = id => document.getElementById(id);
+    const empForm = $('empForm');
+    const empBody = $('empBody');
+    const msg = $('formMsg');
+    const fName = $('empName');
+    const fEmail = $('empEmail');
+    const fRole = $('empRole');
+    const fBranch = $('empBranch');
+    const fActive = $('empActive');
+    const fSearch = $('empSearch');
+    const fDocId = $('docId');
+
+    // ---------- State ----------
+    const FIRM_ID = localStorage.getItem("firmId") || "msamo";
+
+let cached = [];
+let searchTerm = "";
+
+    // ---------- Helpers ----------
+    const tell = (t, ok=true) => {
+      msg.textContent = t || "";
+      msg.className = ok ? "text-green-600 text-sm" : "text-red-600 text-sm";
+      if (t) setTimeout(()=>{ msg.textContent=""; msg.className=""; }, 2200);
+    };
+    const collect = () => ({
+      name: (fName.value || "").trim(),
+      email: (fEmail.value || "").trim(),
+      role: (fRole.value || "").trim(),
+      branch: (fBranch.value || "").trim(),
+      active: !!fActive.checked
+    });
+    const clearForm = () => {
+      fDocId.value = "";
+      empForm.reset();
+      fActive.checked = true;
+      const s = empForm.querySelector('[type="submit"]');
+      if (s) s.textContent = "Save Employee";
+    };
+
+    // ---------- Live list from Firestore ----------
+    db.collection('employees').orderBy('name').onSnapshot(snap => {
+      cached = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      render();
+    }, err => tell("Live load failed: " + err.message, false));
+
+    // ---------- Render ----------
+    function render(){
+      const list = searchTerm
+        ? cached.filter(e => {
+            const hay = `${e.name||""} ${e.email||""} ${e.role||""} ${e.branch||""}`.toLowerCase();
+            return hay.includes(searchTerm);
+          })
+        : cached;
+
+      empBody.innerHTML = list.map(e => `
+        <tr class="border-t border-gray-100">
+          <td class="px-4 py-2">${e.name || ""}</td>
+          <td class="px-4 py-2">${e.email || ""}</td>
+          <td class="px-4 py-2">${e.role || ""}</td>
+          <td class="px-4 py-2">${e.branch || ""}</td>
+          <td class="px-4 py-2">
+            <span class="pill ${e.active ? 'on' : 'off'}">${e.active ? 'Active' : 'Inactive'}</span>
+          </td>
+          <td class="px-4 py-2 flex gap-2">
+            <button class="px-2 py-1 text-xs rounded bg-gray-100 hover:bg-gray-200"
+                    data-action="edit" data-id="${e.id}">Edit</button>
+            <button class="px-2 py-1 text-xs rounded ${e.active ? 'bg-yellow-100 hover:bg-yellow-200' : 'bg-green-100 hover:bg-green-200'}"
+                    data-action="toggle" data-id="${e.id}">${e.active ? 'Deactivate' : 'Activate'}</button>
+            <button class="px-2 py-1 text-xs rounded bg-red-100 hover:bg-red-200"
+                    data-action="del" data-id="${e.id}">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // ---------- Table actions ----------
+    empBody.addEventListener('click', async (ev) => {
+      const btn = ev.target.closest('button'); if (!btn) return;
+      const action = btn.dataset.action; const id = btn.dataset.id; if (!action || !id) return;
+      const row = cached.find(r => r.id === id); if (!row) return;
+
+      try {
+        if (action === 'edit') {
+          fDocId.value = row.id;
+          fName.value = row.name || "";
+          fEmail.value = row.email || "";
+          fRole.value = row.role || "";
+          fBranch.value = row.branch || "";
+          fActive.checked = !!row.active;
+          const s = empForm.querySelector('[type="submit"]');
+          if (s) s.textContent = "Update Employee";
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        if (action === 'toggle') {
+          await db.collection('employees').doc(id).update({ active: !row.active });
+          return;
+        }
+        if (action === 'del') {
+          const ok = confirm(`Delete ${row.name || 'employee'}? This cannot be undone.`);
+          if (ok) await db.collection('employees').doc(id).delete();
+          return;
+        }
+      } catch (e) {
+        console.error(e);
+        tell(e.message || String(e), false);
+      }
+    });
+
+    // ---------- Save (add or update) ----------
+    empForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = collect();
+      if (!payload.name) return tell("Name is required.", false);
+      if (!payload.email) return tell("Email is required.", false);
+
+      try {
+        if (fDocId.value) {
+          await db.collection('employees').doc(fDocId.value).update(payload);
+          tell("Employee updated.");
+        } else {
+          await db.collection('employees').add({
+  ...payload,
+  firmId: FIRM_ID,
+  createdAt: firebase.firestore.FieldValue.serverTimestamp()
+});
+          tell("Employee added.");
+        }
+        clearForm();
+      } catch (e) {
+        console.error(e);
+        tell("Save failed: " + (e.message || e), false);
+      }
+    });
+
+    // ---------- Clear + Search ----------
+    $('clearBtn').addEventListener('click', clearForm);
+    fSearch.addEventListener('input', (e) => {
+      searchTerm = (e.target.value || "").trim().toLowerCase();
+      render();
+    });
+  </script>
+</body>
+</html>

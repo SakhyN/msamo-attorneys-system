@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+  <title>Case Docket | Msamo Attorneys</title>
+  <link rel="icon" type="image/png" href="images/logo_msamo.png"/>
+  <link rel="stylesheet" href="styles.css?v=2026.06.25"/>
+  <link rel="stylesheet" href="docket.css?v=2026.06.25"/>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-logo"><img src="images/logo_msamo.png" alt="Msamo"/></div>
+      <div class="sidebar-brand-text">
+        <span class="sidebar-firm">Msamo Attorneys</span>
+        <span class="sidebar-role-txt">Practice Manager</span>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-btn" id="navBack"><span class="nav-icon">← </span><span class="nav-label">Back to Dashboard</span></button>
+      <div class="nav-divider"></div>
+      <button class="nav-btn active" data-section="overview"><span class="nav-icon">📋</span><span class="nav-label">Case Overview</span></button>
+      <button class="nav-btn" data-section="medical"><span class="nav-icon">🩺</span><span class="nav-label">Doctor Visits</span></button>
+      <button class="nav-btn" data-section="notes"><span class="nav-icon">📝</span><span class="nav-label">Case Notes</span></button>
+      <button class="nav-btn" data-section="summons"><span class="nav-icon">📄</span><span class="nav-label">Summons</span></button>
+      <button class="nav-btn" data-section="court"><span class="nav-icon">⚖️</span><span class="nav-label">Court Dates</span></button>
+      <button class="nav-btn" data-section="settlement"><span class="nav-icon">💰</span><span class="nav-label">Settlement Offers</span></button>
+      <button class="nav-btn" data-section="timeline"><span class="nav-icon">🕐</span><span class="nav-label">Full Timeline</span></button>
+    </nav>
+    <div class="sidebar-user">
+      <div class="user-avatar" id="userAvatar">A</div>
+      <div class="user-info">
+        <span class="user-name" id="sidebarUserName">Attorney</span>
+        <span class="user-role-badge" id="sidebarUserRole">Attorney</span>
+      </div>
+      <button class="signout-btn" id="lockOutBtn" title="Sign out">⏻</button>
+    </div>
+  </aside>
+
+  <button class="mob-toggle" id="mobToggle">☰</button>
+  <div class="sidebar-overlay hidden" id="sidebarOverlay"></div>
+
+  <!-- MAIN -->
+  <main class="main docket-main">
+
+    <!-- DOCKET HEADER -->
+    <div class="docket-header" id="docketHeader">
+      <div class="docket-header-left">
+        <div class="docket-ref" id="docketRef">Loading…</div>
+        <div class="docket-name" id="docketName">—</div>
+        <div class="docket-meta-row">
+          <span class="dmeta" id="docketBranch">—</span>
+          <span class="dmeta-sep">·</span>
+          <span class="dmeta" id="docketType">—</span>
+          <span class="dmeta-sep">·</span>
+          <span class="dmeta" id="docketLawyer">—</span>
+        </div>
+      </div>
+      <div class="docket-header-right">
+        <span class="docket-status" id="docketStatus">Open</span>
+        <button class="btn btn-soft" onclick="window.print()">🖨 Print Docket</button>
+        <button class="btn btn-primary" id="editMatterBtn">✏️ Edit Matter</button>
+      </div>
+    </div>
+
+    <!-- DOCKET KPIs -->
+    <div class="docket-kpi-strip">
+      <div class="dkt-kpi"><span class="dkt-k">Doctor Visits</span><span class="dkt-v" id="kpiDrVisits">0</span></div>
+      <div class="dkt-kpi"><span class="dkt-k">Case Notes</span><span class="dkt-v" id="kpiNotes">0</span></div>
+      <div class="dkt-kpi"><span class="dkt-k">Summons</span><span class="dkt-v" id="kpiSummons">0</span></div>
+      <div class="dkt-kpi"><span class="dkt-k">Court Dates</span><span class="dkt-v" id="kpiCourt">0</span></div>
+      <div class="dkt-kpi"><span class="dkt-k">Settlement Offers</span><span class="dkt-v" id="kpiOffers">0</span></div>
+      <div class="dkt-kpi"><span class="dkt-k">Days Open</span><span class="dkt-v" id="kpiDaysOpen">—</span></div>
+    </div>
+
+    <!-- ═══════════════ SECTION: OVERVIEW ═══════════════ -->
+    <section class="docket-section active" id="sec-overview">
+      <div class="docket-section-head">
+        <h2>📋 Case Overview</h2>
+      </div>
+
+      <div class="docket-2col">
+        <!-- CLIENT CARD -->
+        <div class="docket-card">
+          <div class="docket-card-title">👤 Client Information</div>
+          <div class="docket-fields" id="overviewClient"></div>
+        </div>
+        <!-- CASE CARD -->
+        <div class="docket-card">
+          <div class="docket-card-title">⚖️ Case Information</div>
+          <div class="docket-fields" id="overviewCase"></div>
+        </div>
+      </div>
+
+      <!-- PRESCRIPTION ALERT -->
+      <div id="rxAlert" class="rx-alert hidden"></div>
+
+      <!-- NEXT APPOINTMENT CARD -->
+      <div class="docket-card mt" id="nextApptCard">
+        <div class="docket-card-title">📅 Next Appointment</div>
+        <div id="nextApptContent"></div>
+      </div>
+
+      <!-- QUICK CAPTURE ROW -->
+      <div class="quick-capture-row mt">
+        <button class="qcap-btn" data-section="medical">🩺 Add Doctor Visit</button>
+        <button class="qcap-btn" data-section="notes">📝 Add Note</button>
+        <button class="qcap-btn" data-section="summons">📄 Add Summons</button>
+        <button class="qcap-btn" data-section="court">⚖️ Add Court Date</button>
+        <button class="qcap-btn" data-section="settlement">💰 Add Settlement Offer</button>
+      </div>
+      <!-- Notes & Case History -->
+      <div class="docket-card mt">
+        <div class="docket-card-title">📝 Notes &amp; Case History</div>
+        <div id="overviewNotesHistory"></div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ SECTION: DOCTOR VISITS ═══════════════ -->
+    <section class="docket-section" id="sec-medical">
+      <div class="docket-section-head">
+        <h2>🩺 Doctor Visits <span class="section-count" id="medCount">0</span></h2>
+        <button class="btn btn-primary" id="addDrVisitBtn">+ Add Doctor Visit</button>
+      </div>
+
+      <!-- ADD FORM (inline) -->
+      <div class="inline-form hidden" id="drVisitForm">
+        <div class="inline-form-title">New Doctor Visit Record</div>
+        <div class="inline-form-grid">
+          <div class="fld"><label>Visit Date *</label><input type="date" id="drDate" required/></div>
+          <div class="fld"><label>Doctor Name *</label><input type="text" id="drName" placeholder="Dr. Surname" required/></div>
+          <div class="fld"><label>Hospital / Practice *</label><input type="text" id="drHospital" placeholder="e.g. Frere Hospital" required/></div>
+          <div class="fld"><label>Speciality</label><input type="text" id="drSpec" placeholder="e.g. Orthopaedic Surgeon"/></div>
+          <div class="fld"><label>Next Visit Date</label><input type="date" id="drNext"/></div>
+          <div class="fld"><label>Medical Aid / Fund</label><input type="text" id="drFund" placeholder="e.g. RAF, Discovery"/></div>
+          <div class="fld full"><label>Findings / Diagnosis *</label><textarea id="drFindings" placeholder="Describe findings, diagnosis, treatment prescribed…" required></textarea></div>
+          <div class="fld full"><label>Treatment / Medication</label><textarea id="drTreatment" placeholder="Medication prescribed, procedures performed…"></textarea></div>
+          <div class="fld"><label>Captured By</label><input type="text" id="drBy" placeholder="Your name"/></div>
+          <div class="fld"><label>Fit for Work?</label><select id="drFitWork"><option value="">Select…</option><option>Yes</option><option>No</option><option>Partially</option></select></div>
+        </div>
+        <div class="inline-form-actions">
+          <button class="btn btn-ghost" id="drVisitCancel">Cancel</button>
+          <button class="btn btn-primary" id="drVisitSave">Save Doctor Visit</button>
+        </div>
+      </div>
+
+      <div class="entry-list" id="drVisitList"></div>
+    </section>
+
+    <!-- ═══════════════ SECTION: CASE NOTES ═══════════════ -->
+    <section class="docket-section" id="sec-notes">
+      <div class="docket-section-head">
+        <h2>📝 Case Notes <span class="section-count" id="notesCount">0</span></h2>
+        <button class="btn btn-primary" id="addNoteBtn">+ Add Note</button>
+      </div>
+
+      <div class="inline-form hidden" id="noteForm">
+        <div class="inline-form-title">New Case Note</div>
+        <div class="inline-form-grid">
+          <div class="fld"><label>Date *</label><input type="date" id="noteDate" required/></div>
+          <div class="fld"><label>Note Type</label>
+            <select id="noteType">
+              <option value="Progress">Progress Update</option>
+              <option value="Instruction">Client Instruction</option>
+              <option value="Communication">Communication</option>
+              <option value="Internal">Internal Note</option>
+              <option value="Urgent">Urgent</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="fld"><label>Captured By *</label><input type="text" id="noteBy" placeholder="Attorney / Paralegal name" required/></div>
+          <div class="fld"><label>Urgency</label>
+            <select id="noteUrgency"><option value="Normal">Normal</option><option value="Urgent">Urgent</option><option value="Critical">Critical</option></select>
+          </div>
+          <div class="fld full"><label>Note *</label><textarea id="noteText" placeholder="Detailed case note — be specific and professional…" required rows="5"></textarea></div>
+          <div class="fld full"><label>Follow-up Required?</label>
+            <select id="noteFollowUp"><option value="No">No</option><option value="Yes — same week">Yes — same week</option><option value="Yes — next week">Yes — next week</option><option value="Yes — this month">Yes — this month</option></select>
+          </div>
+        </div>
+        <div class="inline-form-actions">
+          <button class="btn btn-ghost" id="noteCancel">Cancel</button>
+          <button class="btn btn-primary" id="noteSave">Save Note</button>
+        </div>
+      </div>
+
+      <div class="entry-list" id="noteList"></div>
+    </section>
+
+    <!-- ═══════════════ SECTION: SUMMONS ═══════════════ -->
+    <section class="docket-section" id="sec-summons">
+      <div class="docket-section-head">
+        <h2>📄 Summons <span class="section-count" id="summonsCount">0</span></h2>
+        <button class="btn btn-primary" id="addSummonsBtn">+ Add Summons</button>
+      </div>
+
+      <div class="inline-form hidden" id="summonsForm">
+        <div class="inline-form-title">New Summons Record</div>
+        <div class="inline-form-grid">
+          <div class="fld"><label>Date Issued *</label><input type="date" id="sumIssued" required/></div>
+          <div class="fld"><label>Date Served</label><input type="date" id="sumServed"/></div>
+          <div class="fld"><label>Return Date *</label><input type="date" id="sumReturn" required/></div>
+          <div class="fld"><label>Summons Number</label><input type="text" id="sumNumber" placeholder="Official summons no."/></div>
+          <div class="fld"><label>Court / Jurisdiction</label><input type="text" id="sumCourt" placeholder="e.g. East London Magistrates Court"/></div>
+          <div class="fld"><label>Defendant</label><input type="text" id="sumDefendant" placeholder="e.g. Road Accident Fund"/></div>
+          <div class="fld"><label>Status</label>
+            <select id="sumStatus"><option value="Issued">Issued</option><option value="Served">Served</option><option value="Returned">Returned</option><option value="Dismissed">Dismissed</option></select>
+          </div>
+          <div class="fld"><label>Served By</label><input type="text" id="sumServedBy" placeholder="Sheriff name"/></div>
+          <div class="fld full"><label>Details / Notes</label><textarea id="sumNotes" placeholder="Additional summons details…"></textarea></div>
+        </div>
+        <div class="inline-form-actions">
+          <button class="btn btn-ghost" id="summonsCancel">Cancel</button>
+          <button class="btn btn-primary" id="summonsSave">Save Summons</button>
+        </div>
+      </div>
+
+      <div class="entry-list" id="summonsList"></div>
+    </section>
+
+    <!-- ═══════════════ SECTION: COURT DATES ═══════════════ -->
+    <section class="docket-section" id="sec-court">
+      <div class="docket-section-head">
+        <h2>⚖️ Court Dates <span class="section-count" id="courtCount">0</span></h2>
+        <button class="btn btn-primary" id="addCourtBtn">+ Add Court Date</button>
+      </div>
+
+      <div class="inline-form hidden" id="courtForm">
+        <div class="inline-form-title">New Court Date Record</div>
+        <div class="inline-form-grid">
+          <div class="fld"><label>Court Date *</label><input type="datetime-local" id="courtDate" required/></div>
+          <div class="fld"><label>Court / Venue *</label><input type="text" id="courtVenue" placeholder="e.g. High Court, Mthatha" required/></div>
+          <div class="fld"><label>Presiding Officer</label><input type="text" id="courtJudge" placeholder="Judge / Magistrate name"/></div>
+          <div class="fld"><label>Type of Hearing</label>
+            <select id="courtType">
+              <option value="Pre-trial Conference">Pre-trial Conference</option>
+              <option value="Trial">Trial</option>
+              <option value="Settlement Conference">Settlement Conference</option>
+              <option value="Application">Application</option>
+              <option value="Postponement">Postponement</option>
+              <option value="Judgment">Judgment</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="fld"><label>Outcome</label>
+            <select id="courtOutcome">
+              <option value="Pending">Pending</option>
+              <option value="Postponed">Postponed</option>
+              <option value="Settled">Settled</option>
+              <option value="Judgment in Favour">Judgment in Favour</option>
+              <option value="Judgment Against">Judgment Against</option>
+              <option value="Dismissed">Dismissed</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="fld"><label>Next Court Date</label><input type="date" id="courtNext"/></div>
+          <div class="fld full"><label>Notes / Orders Made</label><textarea id="courtNotes" placeholder="Record all orders made, undertakings given, agreements reached…"></textarea></div>
+          <div class="fld"><label>Captured By</label><input type="text" id="courtBy" placeholder="Attorney name"/></div>
+        </div>
+        <div class="inline-form-actions">
+          <button class="btn btn-ghost" id="courtCancel">Cancel</button>
+          <button class="btn btn-primary" id="courtSave">Save Court Date</button>
+        </div>
+      </div>
+
+      <div class="entry-list" id="courtList"></div>
+    </section>
+
+    <!-- ═══════════════ SECTION: SETTLEMENT OFFERS ═══════════════ -->
+    <section class="docket-section" id="sec-settlement">
+      <div class="docket-section-head">
+        <h2>💰 Settlement Offers <span class="section-count" id="offersCount">0</span></h2>
+        <button class="btn btn-primary" id="addOfferBtn">+ Add Settlement Offer</button>
+      </div>
+
+      <!-- Settlement summary strip -->
+      <div class="settlement-strip" id="settlementStrip"></div>
+
+      <div class="inline-form hidden" id="offerForm">
+        <div class="inline-form-title">New Settlement Offer</div>
+        <div class="inline-form-grid">
+          <div class="fld"><label>Date of Offer *</label><input type="date" id="offerDate" required/></div>
+          <div class="fld"><label>Offer Amount (R) *</label><input type="number" id="offerAmount" min="0" step="0.01" placeholder="0.00" required/></div>
+          <div class="fld"><label>Offered By</label><input type="text" id="offerBy" placeholder="e.g. Road Accident Fund"/></div>
+          <div class="fld"><label>Response Deadline</label><input type="date" id="offerDeadline"/></div>
+          <div class="fld"><label>Status *</label>
+            <select id="offerStatus" required>
+              <option value="Received">Received — Under Review</option>
+              <option value="Accepted">Accepted</option>
+              <option value="Rejected">Rejected</option>
+              <option value="Counter-offered">Counter-offered</option>
+              <option value="Lapsed">Lapsed</option>
+            </select>
+          </div>
+          <div class="fld"><label>Counter-offer Amount (R)</label><input type="number" id="offerCounter" min="0" step="0.01" placeholder="0.00"/></div>
+          <div class="fld full"><label>Details / Conditions</label><textarea id="offerNotes" placeholder="Conditions of offer, what it covers, what is excluded…"></textarea></div>
+          <div class="fld"><label>Attorney Recommendation</label>
+            <select id="offerRec"><option value="">Select…</option><option value="Accept">Recommend Accept</option><option value="Reject">Recommend Reject</option><option value="Negotiate">Recommend Negotiate</option><option value="Hold">Hold — await expert report</option></select>
+          </div>
+          <div class="fld"><label>Captured By</label><input type="text" id="offerCapturedBy" placeholder="Attorney name"/></div>
+        </div>
+        <div class="inline-form-actions">
+          <button class="btn btn-ghost" id="offerCancel">Cancel</button>
+          <button class="btn btn-primary" id="offerSave">Save Settlement Offer</button>
+        </div>
+      </div>
+
+      <div class="entry-list" id="offerList"></div>
+    </section>
+
+    <!-- ═══════════════ SECTION: FULL TIMELINE ═══════════════ -->
+    <section class="docket-section" id="sec-timeline">
+      <div class="docket-section-head">
+        <h2>🕐 Full Case Timeline</h2>
+        <span class="count-chip" id="timelineTotal">0</span>
+      </div>
+      <div class="timeline-wrap docket-timeline" id="fullTimeline"></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script src="firebase-config.js?v=2026.06.25"></script>
+<script src="authGuard.js?v=2026.06.25"></script>
+<script src="docket.js?v=2026.06.25"></script>
+</body>
+</html>
